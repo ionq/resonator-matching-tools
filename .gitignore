@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+*.s1p
+*.s2p
+result.json

@@ -1,0 +1,87 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\title{Critical Coupling Capacitor: Code Overview}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-2em}
+
+The script models a series coupling capacitor $C_0$ feeding a parallel
+$RLC$ resonator, with $Z_0=50\,\Omega$. Inputs are a Touchstone measurement
+and either the resonator inductance $L$ or capacitance $C$.
+Calculations use SI units internally.
+
+\paragraph{1. Select the fitting window.}
+Read $S_{11}$ and locate the minimum of $P(f)=|S_{11}(f)|^2$ at $f_d$.
+Interpolate the nearest crossings $f_-$ and $f_+$ of
+\[
+ P_{\mathrm{half}}=\frac{\max P+\min P}{2},
+ \qquad \Delta f=f_+-f_-.
+\]
+Use $Q_{L,\mathrm{est}}=f_d/\Delta f$ and retain
+$|f-f_d|\leq\Delta f$. This estimates the window
+$f_d\pm f_d/Q_{L,\mathrm{est}}$ directly from the data.
+
+\paragraph{2. Fit the Q circle once.}
+Apply scikit-rf's reflection \texttt{Qfactor} fit using \texttt{NLQFIT6},
+seeded by $f_d$ and $Q_{L,\mathrm{est}}$.
+Obtain $Q_L$, the unloaded $Q_0$ using \texttt{Q\_unloaded()}, and
+\[
+ \kappa=\frac{Q_0}{Q_L}-1,\qquad \omega_L=2\pi f_L.
+\]
+Here $\omega_L$ denotes the dip angular frequency used in the circuit calculation.
+
+\paragraph{3. Infer the resonator components.}
+For the existing coupling capacitor, introduce its reactance magnitude
+$X=1/(\omega_L C_{0,\mathrm{trial}})$ and $u=X/Z_0$.
+The circuit relations are
+\[
+ G_e=\frac{Z_0}{Z_0^2+X^2},\qquad
+ \kappa=R G_e,\qquad Q_0=R\sqrt{\frac{C}{L}}.
+\]
+Thus, for each trial $u$,
+\[
+ R=\kappa Z_0(1+u^2),\qquad
+ C=L\left(\frac{Q_0}{R}\right)^2\ \text{if $L$ is known},\qquad
+ L=C\left(\frac{R}{Q_0}\right)^2\ \text{if $C$ is known}.
+\]
+Determine $u$ by imposing the dip condition
+\[
+ \left.\frac{d|\Gamma(\omega)|^2}{d\omega}\right|_{\omega_L}=0,
+ \qquad
+ \Gamma=\frac{Z_{\mathrm{in}}-Z_0}{Z_{\mathrm{in}}+Z_0},\qquad
+ Z_{\mathrm{in}}=
+ \frac{1}{1/R+j(\omega C-1/(\omega L))}-\frac{j}{\omega C_0}.
+\]
+The derivative holds the circuit components fixed. The code searches for
+sign changes of this equation, solves each bracket with Brent's method,
+and takes the first local minimum with $R>Z_0$.
+The trial capacitor is only used to infer $R$, $L$, and $C$.
+
+\paragraph{4. Calculate the critical coupling capacitor.}
+Hold $R$, $L$, and $C$ fixed and require
+$Z_{\mathrm{in}}(\omega_{\mathrm{crit}})=Z_0$.
+Define
+\[
+ \omega_0=\frac{1}{\sqrt{LC}},\qquad
+ a=\frac{\sqrt{R/Z_0-1}}{2RC}.
+\]
+The resulting frequency and new capacitor are
+\[
+ \boxed{\omega_{\mathrm{crit}}=
+ \frac{\omega_0^2}{\sqrt{\omega_0^2+a^2}+a}},\qquad
+ \boxed{C_{0,\mathrm{crit}}=
+ \frac{1}{\omega_{\mathrm{crit}}\sqrt{Z_0(R-Z_0)}}}.
+\]
+The frequency expression is the numerically stable form of
+$\sqrt{\omega_0^2+a^2}-a$.
+Report the inferred components, $f_0=\omega_0/(2\pi)$,
+$f_{\mathrm{crit}}=\omega_{\mathrm{crit}}/(2\pi)$,
+$C_{0,\mathrm{crit}}$, and the residual $|\Gamma(\omega_{\mathrm{crit}})|$.
+Results are printed and optionally saved as JSON.
+
+\end{document}
