@@ -1,17 +1,22 @@
 # Resonator matching tools
 
-Estimate the **series coupling capacitor C0** needed to critically couple a
+Estimate the **series coupling capacitor** $C_{\mathrm{match}}$ needed to critically couple a
 **parallel RLC resonator** to a fixed 50-ohm reference impedance.
 
 The calculation lives in one commented script, `critical_capacitor.py`.
 Supply a cold Touchstone measurement and either the resonator inductance **L**
-or resonator capacitance **C**. C is the parallel resonator capacitance, not C0.
+or resonator capacitance **C**. C is the parallel resonator capacitance, not $C_{\mathrm{match}}$.
 Use effective values appropriate to the cold assembly.
 For a short derivation, see [the LaTeX overview](critical_capacitor_overview.tex).
 
 ## Install and run
 
 Requires Python 3.10 or newer. From this folder:
+
+Place your `.s2p` measurement files in the `s2p/` folder beside the script.
+Pass just the filename as shown below; the script looks in that folder
+automatically. Explicit file paths also work. Measurement files are ignored
+by Git; only the empty-folder placeholder is tracked.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -29,6 +34,13 @@ Optionally save the results as JSON:
 ```bash
 python critical_capacitor.py "measurement.s2p" --L-uH 1.45 --json result.json
 ```
+
+Every run opens a figure with S11 log magnitude in dB and a Smith chart. Both show
+the data in the fitting window as points and the fitted response as a solid
+curve. The Smith chart also shows the complete Q circle as a dashed curve.
+The plots reuse the single fit and are automatically saved together as
+`<measurement_stem>_fit.pdf` beside the input file. For example,
+`s2p/measurement.s2p` produces `s2p/measurement_fit.pdf`. Rerunning replaces that PDF.
 
 The measurement may cover a wider range. The script finds the deepest S11 dip
 and estimates its linewidth from the half-depth crossings of $|S_{11}|^2$, using
@@ -49,15 +61,20 @@ S1P files also work. S2P files use **S11 only**; S21 is not fitted.
 2. `critical_capacitor()` combines those results with your L or C to infer the
    parallel RLC parameters. It solves one scalar equation numerically.
 3. It holds R, L, and C fixed, calculates the new critical-match frequency and
-   C0, and reports the resulting reflection magnitude.
+   $C_{\mathrm{match}}$. The console reports the inferred current capacitor as
+   `C_match_current_pF` and the target capacitor as `C_match_critical_pF`.
+   Console precision is 1 decimal place for the Qs, 3 for kappa, f_L, and L,
+   0 for R, and 2 for all capacitances. `Z0_ohm`, `omega_L`, `f_0_MHz`,
+   `f_critical_MHz`, and `critical_S11_abs` remain in the returned results and
+   optional JSON at full precision, but are not printed.
 
 The core relations are:
 
 $$
 \begin{aligned}
 Q_0 &= R\sqrt{C/L}, & G_e &= \frac{Z_0}{Z_0^2+X_{\mathrm{trial}}^2}, \\
-\kappa &= R G_e, & X_{\mathrm{trial}} &= \frac{1}{\omega_L C_{0,\mathrm{trial}}}, \\
-Z_{\mathrm{in}}(\omega) &= \frac{1}{1/R+j(\omega C-1/(\omega L))}-\frac{j}{\omega C_0}.
+\kappa &= R G_e, & X_{\mathrm{trial}} &= \frac{1}{\omega_L C_{\mathrm{match,trial}}}, \\
+Z_{\mathrm{in}}(\omega) &= \frac{1}{1/R+j(\omega C-1/(\omega L))}-\frac{j}{\omega C_{\mathrm{match}}}.
 \end{aligned}
 $$
 
@@ -74,7 +91,7 @@ $$
 \begin{aligned}
 \omega_0 &= \frac{1}{\sqrt{LC}}, & a &= \frac{\sqrt{R/Z_0-1}}{2RC}, \\
 \omega_{\mathrm{crit}} &= \sqrt{\omega_0^2+a^2}-a, &
-C_{0,\mathrm{crit}} &= \frac{1}{\omega_{\mathrm{crit}}\sqrt{Z_0(R-Z_0)}}.
+C_{\mathrm{match,crit}} &= \frac{1}{\omega_{\mathrm{crit}}\sqrt{Z_0(R-Z_0)}}.
 \end{aligned}
 $$
 
@@ -90,9 +107,9 @@ network. In particular, a narrow loaded resonance does not by itself make the
 bare and loaded resonances equal or make these mappings exact.
 
 The circuit equations retain the full finite-$Z_0$ conductance and the frequency
-shift. They do **not** assume $\omega Z_0 C_0 \ll 1$ or $\omega_L = \omega_0$.
+shift. They do **not** assume $\omega Z_0 C_{\mathrm{match}} \ll 1$ or $\omega_L = \omega_0$.
 $R$, $L$, and $C$ are treated as frequency-independent and unchanged after replacing
-$C_0$. Loss in the coupling capacitor and extra parasitic elements are omitted.
+$C_{\mathrm{match}}$. Loss in the coupling capacitor and extra parasitic elements are omitted.
 
 Convergence alone does not establish model validity.
 Use calibrated data with the reference plane at the circuit; this script does
@@ -114,7 +131,7 @@ values have not been rechecked with the current single-fit window selection.
 | Fitted $f_L$ | 30.504131 MHz |
 | Inferred R | 164.828 kohm |
 | Inferred C | 16.943154 pF |
-| Critical C0 | **1.817028 pF** |
+| Critical $C_{\mathrm{match}}$ | **1.817028 pF** |
 | Critical frequency | 30.515746 MHz |
 
 The tests check the capacitor calculation for both known-L and known-C inputs
