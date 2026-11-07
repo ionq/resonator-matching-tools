@@ -87,6 +87,12 @@ def critical_capacitor(Q0, kappa, omega, L=None, C=None):
     }
 
 
+def rough_capacitor(Q0, omega, L=None, C=None):
+    """Estimate the critical capacitor using omega_L for both omega0 and omega_crit."""
+    R = Q0 * omega * L if L is not None else Q0 / (omega * C)
+    return float(1 / (omega * np.sqrt(Z0 * (R - Z0))))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", help="Touchstone filename in s2p/ or an explicit file path")
@@ -101,12 +107,15 @@ def main():
     matched = critical_capacitor(fitted["Q_0"], fitted["kappa"],
                                  fitted["omega_L"], L, C)
     result = {"source": args.file, "Z0_ohm": Z0, **fitted, **matched}
-    decimals = {"Q_L": 1, "Q_0": 1, "kappa": 3, "f_L_MHz": 3, "R_ohm": 0, "L_uH": 3}
+    decimals = {"Q_L": 1, "Q_0": 1, "kappa": 3, "f_L_MHz": 3, "f_0_MHz": 3, "f_critical_MHz": 3, "R_ohm": 0, "L_uH": 3}
     for name, value in result.items():
-        if name in ("Z0_ohm", "omega_L", "f_0_MHz", "f_critical_MHz", "critical_S11_abs"):
+        if name in ("Z0_ohm", "omega_L", "critical_S11_abs"):
             continue
         formatted = f"{value:.{decimals.get(name, 2)}f}" if isinstance(value, float) else value
         print(f"{name:24s}: {formatted}")
+    rough_pF = rough_capacitor(fitted["Q_0"], fitted["omega_L"], L, C) * 1e12
+    print("\n\nRough estimate (ignoring frequency shifts)")
+    print(f"{'C_match_critical_pF':24s}: {rough_pF:.2f}")
     if args.json:
         with open(args.json, "w", encoding="utf-8") as output:
             json.dump(result, output, indent=2)

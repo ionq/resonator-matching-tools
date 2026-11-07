@@ -19,6 +19,16 @@ import series_resonator
 
 
 class WorkflowTests(unittest.TestCase):
+    def test_rough_estimates(self):
+        omega, L = 2 * np.pi * 31.771e6, 1.2e-6
+        C = 1 / (omega**2 * L)
+        for module, expected_pF in ((series_resonator, 639.5260140639815),
+                                    (parallel_resonator, 3.238321685076105)):
+            for known in ({"L": L}, {"C": C}):
+                with self.subTest(circuit=module.__name__, known=known):
+                    self.assertAlmostEqual(module.rough_capacitor(200, omega, **known) * 1e12,
+                                           expected_pF, places=6)
+
     def test_both_circuits_fit_once_and_export(self):
         cases = (
             (parallel_resonator, 164828, 1.45e-6, 16.943154e-12, 2.198e-12, 28, 33),
@@ -45,13 +55,16 @@ class WorkflowTests(unittest.TestCase):
                 self.assertLess(result["critical_S11_abs"], 1e-8)
                 self.assertGreater(result["C_match_current_pF"], 0)
                 self.assertGreater(result["C_match_critical_pF"], 0)
-                for key in ("Z0_ohm", "omega_L", "f_0_MHz", "f_critical_MHz", "critical_S11_abs"):
+                for key in ("Z0_ohm", "omega_L", "critical_S11_abs"):
                     self.assertNotIn(key, console.getvalue())
                     self.assertIn(key, result)
-                precision = {"Q_L": 1, "Q_0": 1, "kappa": 3, "f_L_MHz": 3, "R_ohm": 0,
+                precision = {"Q_L": 1, "Q_0": 1, "kappa": 3, "f_L_MHz": 3, "f_0_MHz": 3, "f_critical_MHz": 3, "R_ohm": 3 if module is series_resonator else 0,
                              "L_uH": 3, "C_pF": 2, "C_match_current_pF": 2, "C_match_critical_pF": 2}
                 for key, digits in precision.items():
                     self.assertIn(f"{key:24s}: {result[key]:.{digits}f}", console.getvalue())
+                rough_pF = module.rough_capacitor(result["Q_0"], result["omega_L"], L=L) * 1e12
+                self.assertIn("\n\n\nRough estimate (ignoring frequency shifts)\n"
+                              f"{'C_match_critical_pF':24s}: {rough_pF:.2f}", console.getvalue())
                 fig = plt.gcf()
                 self.assertEqual(len(fig.axes), 2)
                 self.assertEqual(fig._suptitle.get_text(),

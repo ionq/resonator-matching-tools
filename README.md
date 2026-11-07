@@ -87,9 +87,20 @@ Short derivations:
 
 Both scripts print `C_match_current_pF` and `C_match_critical_pF`, along with
 the fit results and inferred circuit components. Console precision is 1 decimal
-for the Qs, 3 for kappa, f_L and L, 0 for R, and 2 for all capacitances.
-`Z0_ohm`, `omega_L`, `f_0_MHz`, `f_critical_MHz`, and `critical_S11_abs` are
+for the Qs, 3 for kappa, all frequencies and L, and 2 for all capacitances.
+R uses 0 decimals for the parallel circuit and 3 for the series circuit.
+`f_0_MHz` and `f_critical_MHz` are printed to 3 decimal places.
+`Z0_ohm`, `omega_L`, and `critical_S11_abs` are
 hidden from the console but retained in the results and optional JSON.
+
+Below the main console results, both scripts print a separate rough estimate
+of `C_match_critical_pF`, using the fitted $\omega_L$ for both the bare and
+critical-match frequencies. With L supplied, the estimated resistance is
+$R=\omega_L L/Q_0$ for series and $R=Q_0\omega_L L$ for parallel.
+With C supplied, it is $R=1/(\omega_L C Q_0)$ for series and
+$R=Q_0/(\omega_L C)$ for parallel. Each script then substitutes that resistance
+and $\omega_L$ into its critical-capacitor formula. This comparison is printed
+to two decimals; it does not replace the main calculation or JSON results.
 
 ## Tests
 
