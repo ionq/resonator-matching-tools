@@ -3,20 +3,20 @@
 \usepackage{amsmath}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
-\title{Critical Coupling Capacitor: Code Overview}
+\title{Parallel Resonator: Matching Capacitor}
 \author{}
 \date{}
 \begin{document}
 \maketitle
 \vspace{-2em}
 
-The script models a series coupling capacitor $C_{\mathrm{match}}$ feeding a parallel
+\texttt{parallel\_resonator.py} models a series coupling capacitor $C_{\mathrm{match}}$ feeding a parallel
 $RLC$ resonator, with $Z_0=50\,\Omega$. Inputs are a Touchstone measurement
 and either the resonator inductance $L$ or capacitance $C$.
 Calculations use SI units internally.
 
 \paragraph{1. Select the fitting window.}
-Read $S_{11}$ and locate the minimum of $P(f)=|S_{11}(f)|^2$ at $f_d$.
+The shared \texttt{resonance\_fit.py} reads $S_{11}$ and locates the minimum of $P(f)=|S_{11}(f)|^2$ at $f_d$.
 Interpolate the nearest crossings $f_-$ and $f_+$ of
 \[
  P_{\mathrm{half}}=\frac{\max P+\min P}{2},

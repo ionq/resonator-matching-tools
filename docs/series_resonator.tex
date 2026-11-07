@@ -1,0 +1,93 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\title{Series Resonator: Matching Capacitor}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-2em}
+
+\texttt{series\_resonator.py} models a matching capacitor
+$C_{\mathrm{match}}$ across the input, in parallel with the entire series
+$RLC$ branch. The line impedance is $Z_0=50\,\Omega$.
+Inputs are a Touchstone measurement and either the resonator $L$ or $C$;
+calculations use SI units internally.
+
+\paragraph{1. Fit S11 once.}
+The shared \texttt{resonance\_fit.py} finds the deepest dip at $f_d$ and
+interpolates the half-depth crossings of $|S_{11}|^2$ to estimate its width
+$\Delta f$. It crops to $f_d\pm\Delta f$ and performs one reflection Q-circle
+fit using NLQFIT6, seeded with $f_d$ and $f_d/\Delta f$.
+Obtain $Q_L$ and $Q_0$ from scikit-rf, then calculate
+\[
+ \kappa=\frac{Q_0}{Q_L}-1,\qquad \omega_L=2\pi f_L.
+\]
+
+\paragraph{2. Infer the components and current capacitor.}
+The circuit response is
+\[
+ X=\omega L-\frac{1}{\omega C},\qquad
+ Y_{\mathrm{in}}=\frac{1}{R+jX}+j\omega C_{\mathrm{match}},\qquad
+ \Gamma=\frac{1-Z_0Y_{\mathrm{in}}}{1+Z_0Y_{\mathrm{in}}}.
+\]
+Use the series-resonator Q and external-loading relations
+\[
+ Q_0=\frac{1}{R}\sqrt{\frac{L}{C}},\qquad
+ Z_e=\frac{Z_0}{1+j\omega_L Z_0C_{\mathrm{match}}},\qquad
+ \kappa=\frac{\operatorname{Re}Z_e}{R}.
+\]
+For each trial $v=\omega_L Z_0C_{\mathrm{match}}$, these give
+\[
+ R=\frac{Z_0}{\kappa(1+v^2)},\qquad
+ C=\frac{L}{(Q_0R)^2}\ \text{if $L$ is known},\qquad
+ L=C(Q_0R)^2\ \text{if $C$ is known}.
+\]
+Solve for $v$ by imposing the dip condition with circuit components fixed:
+\[
+ |\Gamma|^2=1-\frac{4Z_0R}{D},\qquad
+ D=(R+Z_0-vX)^2+(X+vR)^2,\qquad
+ \left.\frac{dD}{d\omega}\right|_{\omega_L}=0.
+\]
+In that derivative, $dv/d\omega=v/\omega$ and
+$dX/d\omega=L+1/(\omega^2C)$. The code brackets roots and solves with
+Brent's method, taking the first local minimum with $0<R<Z_0$.
+The inferred current capacitor is
+\[
+ C_{\mathrm{match,current}}=\frac{v}{\omega_L Z_0}.
+\]
+The Q-to-circuit relations above are model assumptions; the matching equations
+below are exact for the inferred ideal circuit.
+
+\paragraph{3. Impose critical matching.}
+Hold $R,L,C$ fixed and set $Y_{\mathrm{in}}=1/Z_0+j0$:
+\[
+ \frac{R}{R^2+X^2}=\frac{1}{Z_0},\qquad
+ \omega C_{\mathrm{match}}=\frac{X}{R^2+X^2}.
+\]
+A positive matching capacitor requires
+$X_{\mathrm{crit}}=\sqrt{R(Z_0-R)}$. Define
+\[
+ \omega_0=\frac{1}{\sqrt{LC}},\qquad
+ a=\frac{\sqrt{R(Z_0-R)}}{2L}.
+\]
+Solving $\omega L-1/(\omega C)=X_{\mathrm{crit}}$ gives
+\[
+ \boxed{\omega_{\mathrm{crit}}=\sqrt{\omega_0^2+a^2}+a},\qquad
+ \boxed{C_{\mathrm{match,crit}}=
+ \frac{\sqrt{R(Z_0-R)}}{\omega_{\mathrm{crit}}RZ_0}}.
+\]
+The critical-match frequency is above the bare series resonance.
+
+\paragraph{4. Report and plot.}
+Print the inferred components and current and critical matching capacitors.
+Use one decimal for the Qs, three for $\kappa,f_L,L$, zero for $R$, and two
+for capacitances. The reference impedance, $\omega_L$, bare and critical
+frequencies, and residual reflection remain in the full-precision results
+and optional JSON, but are hidden from the console.
+Display the measured and fitted S11 magnitude and Smith chart, and save the
+figure as a PDF beside the measurement. Plot titles use three decimals for
+$f_L$ and one for $Q_L$.
+\end{document}

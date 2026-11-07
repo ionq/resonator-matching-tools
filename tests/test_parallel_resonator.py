@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 from scipy.optimize import minimize_scalar
 
-from critical_capacitor import critical_capacitor, reflection
+from parallel_resonator import critical_capacitor, reflection
 
 
 class MatchingTests(unittest.TestCase):
