@@ -80,13 +80,36 @@ The resulting frequency and new capacitor are
 \]
 The frequency expression is the numerically stable form of
 $\sqrt{\omega_0^2+a^2}-a$.
-Print the fit results, inferred components, and current and critical
-$C_{\mathrm{match}}$ values. Console precision is one decimal place for the Qs,
-three for $\kappa$, $f_L$, and $L$, zero for $R$, and two for all capacitances.
-The reference impedance, $\omega_L$, $f_0$, $f_{\mathrm{crit}}$, and residual
-$|\Gamma(\omega_{\mathrm{crit}})|$ are omitted from the console but retained
-in the results and optional full-precision JSON.
-The measured and fitted S11 magnitude and Smith chart are displayed and
-saved together as a PDF beside the measurement.
+
+\paragraph{5. Rough estimate for comparison.}
+Use the fitted $\omega_L$ in place of both $\omega_0$ and
+$\omega_{\mathrm{crit}}$, neglecting the coupling-induced frequency shifts.
+For a parallel resonator, $Q_0=R/(\omega_0L)=\omega_0RC$, so
+\[
+ R_{\mathrm{rough}}=
+ \begin{cases}
+ Q_0\omega_LL, & \text{known }L,\\
+ Q_0/(\omega_LC), & \text{known }C,
+ \end{cases}
+ \qquad
+ \boxed{C_{\mathrm{match,crit}}^{\mathrm{rough}}=
+ \frac{1}{\omega_L\sqrt{Z_0(R_{\mathrm{rough}}-Z_0)}}}.
+\]
+This uses the fitted unloaded $Q_0$ and the supplied component, independently
+of the main inferred $R$. It does not use $\kappa$ or perform another fit.
+It assumes $R_{\mathrm{rough}}>Z_0$.
+
+\paragraph{6. Report and plot.}
+Print the fit results, inferred components, current and critical matching
+capacitors, and both $f_0$ and $f_{\mathrm{crit}}$ in MHz.
+Console precision is one decimal for the Qs, three for $\kappa$, all printed
+frequencies and $L$, zero for $R$, and two for capacitances.
+Only $Z_0$, $\omega_L$, and the residual reflection magnitude are hidden;
+they remain in the results and optional full-precision JSON.
+The rough capacitor estimate is printed separately, two blank lines below
+the main results, to two decimals in pF. It is not included in the JSON.
+Display the measured and fitted S11 magnitude and Smith chart, and save them
+together as a PDF beside the measurement. Plot titles show $f_L$ to three
+decimals and $Q_L$ to one.
 
 \end{document}

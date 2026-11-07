@@ -100,7 +100,9 @@ $R=\omega_L L/Q_0$ for series and $R=Q_0\omega_L L$ for parallel.
 With C supplied, it is $R=1/(\omega_L C Q_0)$ for series and
 $R=Q_0/(\omega_L C)$ for parallel. Each script then substitutes that resistance
 and $\omega_L$ into its critical-capacitor formula. This comparison is printed
-to two decimals; it does not replace the main calculation or JSON results.
+to two decimals and is not included in JSON. It uses the fitted unloaded $Q_0$
+and supplied L or C, independently of the main inferred R; it does not use
+kappa or perform another fit.
 
 ## Tests
 
@@ -111,7 +113,8 @@ python -m unittest discover -v
 Tests recover known components and current capacitors for both circuits with
 either L or C supplied, verify critical matching, and exercise both complete
 workflows with synthetic S2P data. They also check single-fit execution, PDF
-export, JSON output, and console precision. The parallel solver retains its
+export, JSON output, console precision, and rough estimates for either known
+component. The parallel solver retains its
 reference result of 1.817028 pF for $Q_0=563.43535$, $\kappa=1.0150253$,
 $f_L=30.5041308$ MHz, and $L=1.45$ uH.
 
