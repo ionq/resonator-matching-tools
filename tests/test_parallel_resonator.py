@@ -4,7 +4,11 @@ import unittest
 import numpy as np
 from scipy.optimize import minimize_scalar
 
-from parallel_resonator import critical_capacitor, reflection
+from functools import partial
+import resonator
+
+critical_capacitor = partial(resonator.critical_capacitor, circuit="parallel")
+reflection = partial(resonator.reflection, circuit="parallel")
 
 
 class MatchingTests(unittest.TestCase):

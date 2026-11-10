@@ -1,4 +1,4 @@
-"""Shared S11 fitting and plots for both resonator circuits."""
+"""Shared S11 fitting and plots for resonator.py and estimate_coupling.py."""
 from pathlib import Path
 
 import matplotlib.pyplot as plt

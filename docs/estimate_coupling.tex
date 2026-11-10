@@ -1,0 +1,131 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\title{Resonator: Coupling for a User-Specified Capacitor}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-2em}
+
+\texttt{estimate\_coupling.py} predicts coupling and return loss when the
+matching capacitance is specified by the user. Select \texttt{-parallel}
+for a series matching capacitor feeding a parallel $RLC$, or \texttt{-series}
+for a shunt matching capacitor across a series $RLC$ branch.
+The flag describes both the measured and predicted circuit. Inputs are a
+Touchstone measurement, either resonator $L$ or $C$, and the specified
+$C_m$. The port is $Z_0=50\,\Omega$; calculations use SI units.
+
+\paragraph{1. Infer the resonator from the measurement.}
+Fit once with \texttt{resonance\_fit.py}, obtaining $Q_L$, $Q_0$,
+$\kappa_{\mathrm{fit}}=Q_0/Q_L-1$, and $\omega_L$.
+Reuse \texttt{resonator.critical\_capacitor} for the selected circuit to infer
+$R$, the missing $L$ or $C$, and the measured setup's current and critical
+matching capacitors. See \texttt{resonator.pdf} for the full derivation.
+Hold inferred $R,L,C$ fixed for the prediction. The user-specified $C_m$
+is not a constraint on the original fit and need not equal the inferred
+current matching capacitor.
+
+\paragraph{2a. Parallel RLC: cancel total susceptance.}
+With the source turned off, the external branch is the series combination
+of the matching capacitor and port termination:
+\[
+ X_m=\frac1{\omega C_m},\qquad
+ Y_e=\frac1{Z_0-jX_m}
+ =\underbrace{\frac{Z_0}{Z_0^2+X_m^2}}_{G_e}
+ +j\underbrace{\frac{X_m}{Z_0^2+X_m^2}}_{B_e}.
+\]
+Add $Y_e$ to the parallel resonator admittance and set its imaginary part to zero:
+\[
+ \boxed{\omega C-\frac1{\omega L}
+ +\frac{\omega C_m}{1+(\omega Z_0C_m)^2}=0},\qquad
+ \boxed{\kappa=RG_e=\frac{RZ_0}{Z_0^2+1/(\omega C_m)^2}}.
+\]
+The loaded resonance is below $\omega_0=1/\sqrt{LC}$.
+For $\omega Z_0C_m\ll1$, $\omega_r\approx1/\sqrt{L(C+C_m)}$.
+
+\paragraph{2b. Series RLC: cancel total reactance.}
+The external load seen by the series resonator is the port termination in
+parallel with the shunt matching capacitor:
+\[
+ Z_e=\frac{Z_0}{1+j\omega Z_0C_m}
+ =\underbrace{\frac{Z_0}{1+(\omega Z_0C_m)^2}}_{R_e}
+ -j\frac{\omega Z_0^2C_m}{1+(\omega Z_0C_m)^2}.
+\]
+Add $Z_e$ to $R+j[\omega L-1/(\omega C)]$ and set total reactance to zero:
+\[
+ \boxed{\omega L-\frac1{\omega C}
+ -\frac{\omega Z_0^2C_m}{1+(\omega Z_0C_m)^2}=0},\qquad
+ \boxed{\kappa=\frac{R_e}{R}=\frac{Z_0}{R[1+(\omega Z_0C_m)^2]}}.
+\]
+This loaded resonance is above $\omega_0$.
+
+\newpage
+\paragraph{3. Find the frequency, then evaluate coupling.}
+Normalize frequency as $t=\omega/\omega_0$ to keep numerical tolerances
+independent of the MHz scale. The code solves
+\[
+ \begin{aligned}
+ 1-t^{-2}+\frac{C_m/C}{1+(t\omega_0Z_0C_m)^2}&=0 &&\text{(parallel)},\\
+ 1-t^{-2}-\frac{Z_0^2C_m/L}{1+(t\omega_0Z_0C_m)^2}&=0 &&\text{(series)}.
+ \end{aligned}
+\]
+Brent's method uses $10^{-12}\leq t\leq1$ for parallel and
+$1\leq t\leq\sqrt{1+C/C_m}$ for series. The series bound follows from
+$\omega^2L=1/C+\omega^2Z_0^2C_m/[1+(\omega Z_0C_m)^2]\leq1/C+1/C_m$.
+Each circuit has one positive root. Evaluate the appropriate coupling formula
+at that root, then report $f_r=\omega_r/(2\pi)$.
+
+\paragraph{4. Reflection and return loss at that frequency.}
+For either circuit, at the corresponding reactive cancellation,
+\[
+ |S_{11}|=\frac{|1-\kappa|}{1+\kappa},\qquad
+ S_{11,\mathrm{dB}}=20\log_{10}|S_{11}|,\qquad
+ RL=-20\log_{10}|S_{11}|.
+\]
+The reflected power percentage is $100|S_{11}|^2$.
+Coupling below, equal to, or above one means undercoupled, critically coupled,
+or overcoupled. Reactive cancellation is not generally the exact minimum
+of $|S_{11}(\omega)|$ because external loading varies with frequency.
+These predictions are evaluated at the new loaded resonance, not the
+original measured frequency.
+
+\paragraph{5. Usage and example.}
+Each command below is one line (including in PowerShell):
+{\small
+\begin{verbatim}
+python estimate_coupling.py data.s2p -parallel --L-uH .196 --C-match-pF 11.5
+python estimate_coupling.py data.s2p -series --C-pF 25 --C-match-pF 2000
+\end{verbatim}
+}
+For parallel $R=1856\,\Omega$, $L=0.196\,\mu$H, $C=124.85$ pF,
+and specified $C_m=11.5$ pF, the prediction is
+$f_r=30.8027$ MHz, $\kappa=0.4541$, $S_{11}=-8.51$ dB and
+14.10\% reflected power. Full-precision inference from the measurement
+can give slightly different values than these rounded components.
+
+\paragraph{6. Outputs and limitations.}
+The original setup block retains the usual fit/component names and includes
+\texttt{circuit}. The prediction block prints these fields:
+{\small
+\begin{verbatim}
+C_match_new_pF    f_res_new_MHz    kappa_new
+S11_new_dB        reflected_power_new_pct
+\end{verbatim}
+}
+\begin{sloppypar}
+Positive return loss is saved as \texttt{return\_loss\_new\_dB} only in
+optional \texttt{--json result.json} output. Infinite perfect-match dB values become
+\texttt{null} in JSON. Coupling and frequencies use three decimals, dB and
+capacitances two. R uses zero decimals for parallel and three for series.
+Saved/displayed fit plots describe the measurement, not the predicted response.
+\end{sloppypar}
+
+The inference inherits approximate Q-to-circuit mappings and requires
+$R>Z_0$ (parallel) or $0<R<Z_0$ (series). Assume frequency-independent
+components, an ideal matching capacitor, and a calibrated 50-ohm reference
+plane. Additional parasitics, capacitor loss, and any changes to resonator
+$R,L,C$ are omitted.
+\end{document}
